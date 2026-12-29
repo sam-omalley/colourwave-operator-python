@@ -142,7 +142,6 @@ def build_ingress(name: str, namespace: str, body: dict) -> client.V1Ingress:
             namespace=namespace,
             annotations={
                 "traefik.ingress.kubernetes.io/router.tls": "true",
-                "traefik.ingress.kubernetes.io/router.middlewares": "kube-system-cors-policy@kubernetescrd",
             },
         ),
         spec=client.V1IngressSpec(
@@ -202,12 +201,17 @@ def create_or_patch_service(core_v1, name, namespace, service):
             raise
 
 
-# Removed from existing Ingresses on every reconcile. The cluster's TLS comes
-# from a wildcard certificate in Traefik's default TLSStore, and the
-# "myresolver" ACME resolver this annotation named no longer exists, so
-# Traefik logs an error for each router that carries it.
+# Removed from existing Ingresses on every reconcile, because each names
+# something the cluster no longer has:
+#   - router.tls.certresolver: the "myresolver" ACME resolver. TLS comes from a
+#     wildcard certificate in Traefik's default TLSStore, and Traefik logs an
+#     error for each router that names a missing resolver.
+#   - router.middlewares: the kube-system/cors-policy Middleware. The demo app
+#     needs no CORS headers, and Traefik fails a route whose Ingress names a
+#     Middleware that does not exist.
 RETIRED_INGRESS_ANNOTATIONS = [
     "traefik.ingress.kubernetes.io/router.tls.certresolver",
+    "traefik.ingress.kubernetes.io/router.middlewares",
 ]
 
 

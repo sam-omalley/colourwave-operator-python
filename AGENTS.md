@@ -34,6 +34,7 @@ colourwave-operator-python/
 │   └── Containerfile           # python:3.12-slim, gunicorn entrypoint
 ├── operator/
 │   ├── main.py                 # kopf operator — reconcile on create/update/resume
+│   ├── test_main.py            # pytest unit tests (not copied into the image)
 │   ├── requirements.txt        # kopf, kubernetes
 │   └── Containerfile           # python:3.12-slim, kopf run entrypoint
 ├── ui/
