@@ -72,6 +72,13 @@ release-operator: build-operator push-operator ## Build and push the operator im
 
 release-ui: build-ui push-ui ## Build and push the UI image only
 
+# ── Test ──────────────────────────────────────────────────────────────────────
+
+.PHONY: test
+
+test: ## Run the operator's unit tests (needs operator/requirements.txt and pytest)
+	cd operator && python -m pytest -q
+
 # ── CRD ───────────────────────────────────────────────────────────────────────
 
 .PHONY: install-crd uninstall-crd
