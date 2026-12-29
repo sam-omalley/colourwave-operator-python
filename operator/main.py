@@ -142,7 +142,6 @@ def build_ingress(name: str, namespace: str, body: dict) -> client.V1Ingress:
             namespace=namespace,
             annotations={
                 "traefik.ingress.kubernetes.io/router.tls": "true",
-                "traefik.ingress.kubernetes.io/router.tls.certresolver": "myresolver",
                 "traefik.ingress.kubernetes.io/router.middlewares": "kube-system-cors-policy@kubernetescrd",
             },
         ),
@@ -203,6 +202,15 @@ def create_or_patch_service(core_v1, name, namespace, service):
             raise
 
 
+# Removed from existing Ingresses on every reconcile. The cluster's TLS comes
+# from a wildcard certificate in Traefik's default TLSStore, and the
+# "myresolver" ACME resolver this annotation named no longer exists, so
+# Traefik logs an error for each router that carries it.
+RETIRED_INGRESS_ANNOTATIONS = [
+    "traefik.ingress.kubernetes.io/router.tls.certresolver",
+]
+
+
 def create_or_patch_ingress(net_v1, name, namespace, ingress):
     try:
         net_v1.create_namespaced_ingress(namespace=namespace, body=ingress)
@@ -210,6 +218,13 @@ def create_or_patch_ingress(net_v1, name, namespace, ingress):
     except client.exceptions.ApiException as e:
         if e.status == 409:
             net_v1.patch_namespaced_ingress(name=name, namespace=namespace, body=ingress)
+            # A patch leaves out-of-body keys in place; only an explicit null
+            # removes an annotation.
+            net_v1.patch_namespaced_ingress(
+                name=name,
+                namespace=namespace,
+                body={"metadata": {"annotations": {k: None for k in RETIRED_INGRESS_ANNOTATIONS}}},
+            )
             logger.info("ingress patched: %s/%s", namespace, name)
         else:
             raise
